@@ -109,6 +109,8 @@ footer{color:#afafaf;font-size:12px;margin-top:22px;font-weight:700}
       <div class="title">Alarm and lock</div>
       <p class="muted" id="armtxt" style="margin:6px 0 10px">Tap once so the page can play the alarm and keep the screen on. Leave this tab open and the phone charging.</p>
       <button class="full" id="arm">Arm tonight</button>
+      <p class="muted" style="margin:14px 0 8px">The page cannot ring when it is closed. Put the plan in your calendar so your phone reminds you anyway.</p>
+      <button class="ghost full" id="ics">Add the next 21 nights to my calendar</button>
     </div>
     <div class="card">
       <div class="flame" id="streak"></div>
@@ -449,6 +451,37 @@ $('#plan').onclick=()=>{
   $('#ptab').innerHTML=h;show('planv');
 };
 $('#pback').onclick=()=>show('main');
+
+/* calendar export: the plan as an .ics file (floating local time, with reminders) */
+function icsStamp(d){return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'T'+pad(d.getHours())+pad(d.getMinutes())+'00'}
+function buildICS(){
+  const t=now();const start=current();
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Lights Out//EN','CALSCALE:GREGORIAN'];
+  const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+  const first=new Date(start.key+'T12:00');
+  for(let i=0;i<21;i++){
+    const d=new Date(first);d.setDate(d.getDate()+i);
+    const N=nightTimes(d);
+    const add=(kind,title,when,alarms)=>{
+      const end=new Date(when.getTime()+15*60000);
+      L.push('BEGIN:VEVENT','UID:lightsout-'+N.key+'-'+kind+'@noksze.github.io','DTSTAMP:'+stamp,
+        'DTSTART:'+icsStamp(when),'DTEND:'+icsStamp(end),'SUMMARY:'+title);
+      alarms.forEach(m=>L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+title,'TRIGGER:-PT'+m+'M','END:VALARM'));
+      L.push('END:VEVENT');
+    };
+    if(N.bed>t)add('bed','Lights Out: in bed by '+hmDate(N.bed),N.bed,[60,30,0]);
+    if(N.wake>t)add('wake','Lights Out: wake up '+hmDate(N.wake),N.wake,[0]);
+  }
+  L.push('END:VCALENDAR');
+  return L.join('\r\n')+'\r\n';
+}
+$('#ics').onclick=()=>{
+  const blob=new Blob([buildICS()],{type:'text/calendar'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='lights-out-plan.ics';
+  document.body.appendChild(a);a.click();a.remove();
+  $('#ics').textContent='Calendar file ready, open it to add';
+  setTimeout(()=>$('#ics').textContent='Add the next 21 nights to my calendar',4000);
+};
 $('#copy').onclick=async()=>{
   const N=current();
   const txt='Lights Out: '+window._streak+' night(s) on schedule. Tonight '+hm(N.p.bed)+' → '+hm(N.p.wake)+', goal '+S.goal.bed+' → '+S.goal.wake+'.';
