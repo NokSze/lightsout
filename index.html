@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lights Out</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:#4b4b4b;font:700 16px/1.45 'Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;min-height:100vh}
+body.dim #app{filter:brightness(.8) sepia(.3)}
+#app{max-width:480px;margin:0 auto;padding:18px 16px 40px}
+h1{font-size:28px;font-weight:900;margin:2px 0 2px;color:#58cc02;letter-spacing:-.3px}
+.sub{color:#777;margin:0 0 16px;font-size:15px}
+.card{background:#fff;border:2px solid #e5e5e5;border-radius:18px;padding:16px;margin-bottom:14px}
+.card.hero{border-color:#58cc02;background:#f0fbe3}
+.big{font-size:34px;font-weight:900;line-height:1.15;margin:2px 0 6px;color:#3c3c3c}
+.muted{color:#777;font-size:14px;font-weight:700}
+.title{font-size:18px;font-weight:900;color:#3c3c3c}
+label{display:block;font-size:13px;color:#777;margin:10px 0 4px;font-weight:800;text-transform:uppercase;letter-spacing:.6px}
+input,select{width:100%;padding:12px;border-radius:14px;border:2px solid #e5e5e5;background:#f7f7f7;color:#3c3c3c;font:800 16px 'Nunito',system-ui,sans-serif}
+input:focus,select:focus{outline:0;border-color:#1cb0f6;background:#fff}
+button{font:900 15px 'Nunito',system-ui,sans-serif;text-transform:uppercase;letter-spacing:.8px;border:0;border-bottom:4px solid #58a700;border-radius:16px;padding:13px 14px;background:#58cc02;color:#fff;cursor:pointer}
+button:active{border-bottom-width:0;transform:translateY(4px)}
+button:disabled{background:#e5e5e5;color:#afafaf;border-bottom-color:#cfcfcf;cursor:default}
+button.ghost{background:#fff;color:#1cb0f6;border:2px solid #e5e5e5;border-bottom-width:4px;padding:11px 10px;font-size:13px}
+button.ghost:active{border-bottom-width:2px;transform:translateY(2px)}
+button.full{width:100%}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.prog{height:16px;background:#e5e5e5;border-radius:8px;overflow:hidden;margin:6px 0 4px}
+.prog i{display:block;height:100%;width:0;background:#58cc02;border-radius:8px;transition:width .4s}
+.flame{font-size:30px;font-weight:900;color:#ff9600}
+.dots{display:flex;gap:8px;margin-top:10px}
+.dot{width:32px;height:32px;border-radius:50%;background:#e5e5e5;color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:16px}
+.dot.ok{background:#58cc02}.dot.bad{background:#ff4b4b}
+.hide{display:none!important}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:8px 4px;text-align:left;border-bottom:2px solid #f0f0f0}
+th{color:#777;font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+tr.today td{color:#1cb0f6;font-weight:900}
+.overlay{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+#lock{background:#0b0f14;color:#6b7785}
+#lock .clock{font-size:64px;font-weight:800;color:#8b97a5}
+#lock button.ghost{background:#1b2430;color:#cbd5e1;border-color:#2c3948}
+#lock input{width:240px;text-align:center}
+#alarm{background:#ff4b4b;color:#fff}
+#alarm h1{color:#fff}
+#alarm input{width:150px;text-align:center;font-size:28px;margin:10px 0;background:#fff}
+#alarm button{background:#fff;color:#ea2b2b;border-bottom-color:#ffc1c1}
+.prob{font-size:36px;font-weight:900}
+.bar{height:14px;background:#1b2430;border-radius:8px;overflow:hidden;width:240px;margin:14px auto}
+.bar i{display:block;height:100%;width:0;background:#58cc02}
+.shake{animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.petcard{display:flex;gap:12px;align-items:center}
+.petbox{width:110px;flex:none;text-align:center}
+.petbox svg{width:110px;height:110px;display:block}
+.pname{font-weight:900;color:#3c3c3c;cursor:pointer;font-size:15px}
+.pname small{color:#afafaf;font-weight:700}
+.bubble{position:relative;flex:1;background:#fff;border:2px solid #e5e5e5;border-radius:16px;padding:10px 12px;font-weight:800;color:#3c3c3c}
+.bubble:before{content:'';position:absolute;left:-9px;top:34px;width:14px;height:14px;background:#fff;border-left:2px solid #e5e5e5;border-bottom:2px solid #e5e5e5;transform:rotate(45deg)}
+.pet-b{animation:breathe 3.2s ease-in-out infinite;transform-origin:60px 106px}
+.pet-j{animation:jump .7s ease-in-out infinite;transform-origin:60px 106px}
+@keyframes breathe{50%{transform:scale(1.03,.97)}}
+@keyframes jump{40%{transform:translateY(-10px)}}
+.z{font:900 14px 'Nunito',sans-serif;fill:#8aa0ff;animation:zf 2.4s ease-in infinite;opacity:0}
+.z2{animation-delay:.8s}.z3{animation-delay:1.6s}
+@keyframes zf{0%{opacity:0;transform:translate(0,6px)}30%{opacity:1}100%{opacity:0;transform:translate(8px,-14px)}}
+#lpet svg,#apet svg{width:130px;height:130px}
+#lpet svg{filter:brightness(.55)}
+.demo{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:2px solid #e5e5e5;padding:8px;display:flex;gap:6px;overflow-x:auto}
+.demo button{flex:none;font-size:12px;padding:9px 10px}
+footer{color:#afafaf;font-size:12px;margin-top:22px;font-weight:700}
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>🌙 Lights Out</h1>
+  <p class="sub">Shift your sleep schedule a little each day, with a bedtime that is annoying to break.</p>
+
+  <section id="setup" class="hide">
+    <div class="card">
+      <div class="muted">Where you are now</div>
+      <div class="row"><div><label>Usual bedtime</label><input type="time" id="cb" value="02:30"></div>
+      <div><label>Usual wake-up</label><input type="time" id="cw" value="10:00"></div></div>
+      <div class="muted" style="margin-top:14px">Where you want to be</div>
+      <div class="row"><div><label>Goal bedtime</label><input type="time" id="gb" value="23:30"></div>
+      <div><label>Goal wake-up</label><input type="time" id="gw" value="07:30"></div></div>
+      <label>Shift per day</label>
+      <select id="st"><option value="10">10 min earlier each day (gentle)</option><option value="15" selected>15 min earlier each day</option><option value="30">30 min earlier each day (hard)</option></select>
+      <button class="full" id="go" style="margin-top:16px">Make my plan</button>
+    </div>
+  </section>
+
+  <section id="main" class="hide">
+    <div class="prog"><i id="pbar"></i></div>
+    <div class="muted" id="ptext" style="margin-bottom:12px"></div>
+    <div class="card petcard">
+      <div class="petbox"><div id="pet"></div><div class="pname" id="pname"></div></div>
+      <div class="bubble" id="bubble"></div>
+    </div>
+    <div class="card hero">
+      <div class="muted" id="when">Tonight</div>
+      <div class="big" id="count"></div>
+      <div id="tip" class="muted"></div>
+      <div style="margin-top:12px" class="muted">Bed <b id="tb"></b> &nbsp;→&nbsp; Wake <b id="tw"></b> &nbsp;<span id="dayn"></span></div>
+    </div>
+    <div class="card">
+      <div class="title">Alarm and lock</div>
+      <p class="muted" id="armtxt" style="margin:6px 0 10px">Tap once so the page can play the alarm and keep the screen on. Leave this tab open and the phone charging.</p>
+      <button class="full" id="arm">Arm tonight</button>
+    </div>
+    <div class="card">
+      <div class="flame" id="streak"></div>
+      <div class="dots" id="dots"></div>
+      <div class="muted" style="margin-top:8px">A night counts when you did not unlock the lock screen and you solved the alarm within 60 min of wake time.</div>
+    </div>
+    <div class="row">
+      <button class="ghost" id="plan">Plan</button>
+      <button class="ghost" id="copy">Copy my streak</button>
+      <button class="ghost" id="edit">Edit</button>
+    </div>
+  </section>
+
+  <section id="planv" class="hide">
+    <div class="card"><table id="ptab"></table></div>
+    <button class="ghost full" id="pback">Back</button>
+  </section>
+
+  <footer>
+    <a href="#" id="demolink" style="color:#1cb0f6">Preview all states</a><br>A small habit tool, not medical advice. It only works while this page stays open. Data stays in your browser.</footer>
+</div>
+
+<div id="lock" class="overlay hide">
+  <div id="lpet"></div>
+  <div class="clock" id="lclock"></div>
+  <p><span class="pn"></span> is asleep. Wake-up is <span id="lwake"></span>.<br>Unlocking will wake them up.</p>
+  <div id="lbox">
+    <button class="ghost" id="lhold">Hold 15 s to unlock</button>
+    <div class="bar"><i id="lbar"></i></div>
+  </div>
+  <div id="lcon" class="hide">
+    <p>Type this to unlock for 10 minutes:<br><b>I choose to stay up</b></p>
+    <input id="ltext" autocomplete="off">
+    <p><button id="lok">Unlock</button> <button class="ghost" id="lno">Never mind</button></p>
+  </div>
+</div>
+
+<div id="alarm" class="overlay hide">
+  <div id="apet"></div>
+  <h1 style="font-size:30px">Wake up</h1>
+  <p>Solve 3 to stop the alarm (<span id="anum">1</span>/3)</p>
+  <div class="prob" id="aprob"></div>
+  <input id="aans" inputmode="numeric" autocomplete="off">
+  <button id="aok">Check</button>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const P=new URLSearchParams(location.search);
+let OFF=P.get('now')?new Date(P.get('now')).getTime()-Date.now():0;
+const HOLD=Number(P.get('hold'))||15;
+const now=()=>new Date(Date.now()+OFF);
+const pad=n=>String(n).padStart(2,'0');
+const hm=m=>{m=((m%1440)+1440)%1440;return pad(Math.floor(m/60))+':'+pad(m%60)};
+const toM=s=>{const[a,b]=s.split(':').map(Number);return a*60+b};
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const atM=(d,m)=>{const x=new Date(d);x.setHours(0,m,0,0);return x};
+const dayStart=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x};
+const hmDate=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+
+let S=null;
+try{S=JSON.parse(localStorage.getItem('lightsout1'))}catch(e){}
+let DEMO=false;
+const save=()=>{if(DEMO)return;try{localStorage.setItem('lightsout1',JSON.stringify(S))}catch(e){}};
+
+function sd(a,b){return(((b-a+720)%1440)+1440)%1440-720}
+function shifted(c,g,n,step){const d=sd(c,g);const mv=Math.min(Math.abs(d),n*step)*Math.sign(d);return(((c+mv)%1440)+1440)%1440}
+function planFor(n){return{bed:shifted(toM(S.cur.bed),toM(S.goal.bed),n,S.step),wake:shifted(toM(S.cur.wake),toM(S.goal.wake),n,S.step)}}
+function nightTimes(d){
+  const n=Math.max(0,Math.round((dayStart(d)-dayStart(new Date(S.start+'T00:00')))/864e5));
+  const p=planFor(n);
+  let bed=atM(d,p.bed);if(p.bed<720)bed=new Date(bed.getTime()+864e5);
+  let wake=atM(bed,p.wake);if(wake<=bed)wake=new Date(wake.getTime()+864e5);
+  return{n,p,bed,wake,key:ymd(d)};
+}
+function current(){
+  const t=now();const y=new Date(t);y.setDate(y.getDate()-1);
+  const ny=nightTimes(y);
+  if(ymd(y)>=S.start&&t<new Date(ny.wake.getTime()+3*36e5))return ny;
+  return nightTimes(t);
+}
+function setLog(key,obj){S.log[key]=Object.assign(S.log[key]||{},obj);save()}
+const ok=l=>l&&l.wakeAt&&!l.broke&&(l.late||0)<=60;
+
+function fmtDur(ms){
+  ms=Math.max(0,ms);const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60);
+  if(h>0)return h+'h '+pad(m)+'m';
+  return m+'m '+pad(s%60)+'s';
+}
+
+/* arm, sound, notifications */
+let armed=false,ctx=null,sirenT=null,snooze=0,fired={};
+async function arm(){
+  try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();await ctx.resume()}catch(e){}
+  try{await navigator.wakeLock.request('screen')}catch(e){}
+  try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(e){}
+  armed=true;
+}
+document.addEventListener('visibilitychange',()=>{
+  if(armed&&document.visibilityState==='visible'){try{navigator.wakeLock.request('screen')}catch(e){}}
+});
+function siren(on){
+  if(on&&!sirenT){
+    let k=0;
+    sirenT=setInterval(()=>{
+      if(!ctx)return;
+      const o=ctx.createOscillator(),g=ctx.createGain();
+      o.type='square';o.frequency.value=k%2?740:988;
+      g.gain.value=Math.min(.5,.08+k*.01);
+      o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.25);k++;
+    },500);
+  }
+  if(!on&&sirenT){clearInterval(sirenT);sirenT=null}
+}
+function notify(id,msg){
+  if(fired[id])return;fired[id]=1;
+  try{if(document.hidden&&window.Notification&&Notification.permission==='granted')new Notification('Lights Out',{body:msg})}catch(e){}
+}
+
+
+/* companion */
+function petSVG(mood,streak){
+  const E={
+    open:'<circle cx="46" cy="62" r="6.5" fill="#3c3c3c"/><circle cx="74" cy="62" r="6.5" fill="#3c3c3c"/><circle cx="48" cy="60" r="2" fill="#fff"/><circle cx="76" cy="60" r="2" fill="#fff"/>',
+    sleepy:'<path d="M39.5 62 A6.5 6.5 0 0 0 52.5 62 Z" fill="#3c3c3c"/><path d="M67.5 62 A6.5 6.5 0 0 0 80.5 62 Z" fill="#3c3c3c"/><path d="M38 61 H54 M66 61 H82" stroke="#3c3c3c" stroke-width="3" stroke-linecap="round"/>',
+    closed:'<path d="M39 61 Q46 69 53 61 M67 61 Q74 69 81 61" stroke="#3c3c3c" stroke-width="3.5" fill="none" stroke-linecap="round"/>',
+    happy:'<path d="M39 65 Q46 55 53 65 M67 65 Q74 55 81 65" stroke="#3c3c3c" stroke-width="3.5" fill="none" stroke-linecap="round"/>',
+    sad:'<circle cx="46" cy="64" r="6" fill="#3c3c3c"/><circle cx="74" cy="64" r="6" fill="#3c3c3c"/><circle cx="48" cy="62" r="2" fill="#fff"/><circle cx="76" cy="62" r="2" fill="#fff"/><path d="M38 52 L53 57 M82 52 L67 57" stroke="#3c3c3c" stroke-width="3" stroke-linecap="round"/>'
+  };
+  const M={
+    smile:'<path d="M52 77 Q60 86 68 77" stroke="#a64d4d" stroke-width="3.5" fill="none" stroke-linecap="round"/>',
+    yawn:'<ellipse cx="60" cy="82" rx="6" ry="7.5" fill="#a64d4d"/>',
+    flat:'<path d="M54 82 H66" stroke="#a64d4d" stroke-width="3.5" stroke-linecap="round"/>',
+    sad:'<path d="M52 85 Q60 77 68 85" stroke="#a64d4d" stroke-width="3.5" fill="none" stroke-linecap="round"/>',
+    big:'<path d="M50 76 Q60 92 70 76 Z" fill="#a64d4d"/>',
+    zz:'<path d="M55 80 Q60 84 65 80" stroke="#a64d4d" stroke-width="3" fill="none" stroke-linecap="round"/>'
+  };
+  const cfg={
+    awake:['open','smile',0,'pet-b'],
+    wind:['open','smile',0,'pet-b'],
+    sleepy:['sleepy','yawn',1,'pet-b'],
+    asleep:['closed','zz',1,'pet-b'],
+    alarm:['open','yawn',0,'pet-j'],
+    happy:['happy','big',0,'pet-j'],
+    tired:['sleepy','flat',0,'pet-b'],
+    sad:['sad','sad',0,'pet-b']
+  }[mood]||['open','smile',0,'pet-b'];
+  const cap=cfg[2]?'<path d="M32 40 Q52 6 98 24 Q80 28 86 42 Z" fill="#7c9cff"/><path d="M32 40 Q60 48 86 42" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="98" cy="24" r="7" fill="#fff"/>':'';
+  const zz=mood==='asleep'?'<text class="z" x="88" y="46">z</text><text class="z z2" x="96" y="36">Z</text><text class="z z3" x="104" y="26">z</text>':'';
+  const star=streak>=3&&(mood==='awake'||mood==='happy')?'<path d="M60 8 L64 18 L75 19 L67 26 L69 37 L60 31 L51 37 L53 26 L45 19 L56 18 Z" fill="#ffc800" stroke="#e5a800" stroke-width="2" stroke-linejoin="round"/>':'';
+  return '<svg viewBox="0 0 120 120" aria-hidden="true"><g class="'+cfg[3]+'">'
+   +'<circle cx="30" cy="38" r="11" fill="#ffd84d"/><circle cx="90" cy="38" r="11" fill="#ffd84d"/>'
+   +'<ellipse cx="42" cy="106" rx="13" ry="7" fill="#f0b800"/><ellipse cx="78" cy="106" rx="13" ry="7" fill="#f0b800"/>'
+   +'<ellipse cx="60" cy="68" rx="45" ry="40" fill="#ffd84d"/><ellipse cx="60" cy="82" rx="30" ry="22" fill="#fff1a8"/>'
+   +'<circle cx="35" cy="74" r="6" fill="#ff9bb0" opacity=".85"/><circle cx="85" cy="74" r="6" fill="#ff9bb0" opacity=".85"/>'
+   +E[cfg[0]]+M[cfg[1]]+cap+star+'</g>'+zz+'</svg>';
+}
+const petCache={};
+function setPet(id,mood,streak){
+  const k=mood+'|'+(streak>=3);
+  if(petCache[id]===k)return;petCache[id]=k;
+  $(id).innerHTML=petSVG(mood,streak);
+}
+function petState(ph,N,L){
+  const nm=S.petName||'Mochi';
+  const y=new Date(N.key+'T12:00');y.setDate(y.getDate()-1);
+  const yl=S.log[ymd(y)];
+  const yBad=yl&&!ok(yl);
+  if(ph==='night')return['asleep',nm+' is asleep. Please sleep with me.'];
+  if(ph==='alarm')return['alarm','Wake up! Let\'s get up together!'];
+  if(ph==='done'){return ok(L)?['happy','We did it! Up at '+L.wakeAt+'.']:['tired','Mmm, a bit rough. Tomorrow we try again.']}
+  if(ph==='dim')return['sleepy','*yawn* I\'m getting sleepy...'];
+  if(ph==='wind')return['wind','One hour left. Let\'s slow down together.'];
+  if(yBad)return['tired','I\'m still sleepy from last night. Let\'s do better tonight.'];
+  return['awake','Hi! I\'m going to bed at '+hm(N.p.bed)+' tonight. Join me?'];
+}
+$('#pname').onclick=()=>{
+  const v=prompt('Name your companion',S.petName||'Mochi');
+  if(v&&v.trim()){S.petName=v.trim().slice(0,16);save();tick()}
+};
+
+/* views */
+function show(id){['setup','main','planv'].forEach(x=>$('#'+x).classList.toggle('hide',x!==id))}
+
+function tick(){
+  if(!S)return;
+  const t=now(),N=current(),L=S.log[N.key]||{};
+  let ph;
+  if(t>=N.wake)ph=L.wakeAt?'done':'alarm';
+  else if(t>=N.bed)ph='night';
+  else if(t>=N.bed-30*6e4)ph='dim';
+  else if(t>=N.bed-60*6e4)ph='wind';
+  else ph='day';
+
+  document.body.classList.toggle('dim',ph==='dim');
+  $('#tb').textContent=hm(N.p.bed);$('#tw').textContent=hm(N.p.wake);
+  $('#dayn').textContent='(day '+(N.n+1)+')';
+  const goalDone=N.p.bed===toM(S.goal.bed)&&N.p.wake===toM(S.goal.wake);
+  $('#when').textContent=goalDone?'Goal schedule reached':'Tonight';
+
+  const tot=Math.max(Math.abs(sd(toM(S.cur.bed),toM(S.goal.bed))),Math.abs(sd(toM(S.cur.wake),toM(S.goal.wake))),1);
+  const pr=Math.min(1,N.n*S.step/tot);
+  $('#pbar').style.width=Math.max(4,pr*100)+'%';
+  $('#ptext').textContent=goalDone?'You reached your goal schedule!':'Schedule shift: '+Math.round(pr*100)+'% of the way to '+S.goal.bed+' / '+S.goal.wake;
+  const c=$('#count'),tip=$('#tip');
+  if(ph==='day'||ph==='wind'||ph==='dim'){c.textContent='Bedtime in '+fmtDur(N.bed-t)}
+  else if(ph==='night'){c.textContent='Lights out'}
+  else if(ph==='alarm'){c.textContent='Wake up'}
+  else{c.textContent='Up at '+L.wakeAt}
+  tip.textContent={
+    day:'Wind-down starts at '+hmDate(new Date(N.bed.getTime()-60*6e4))+'.',
+    wind:'Last hour: no more caffeine or food, lower the lights, put work away.',
+    dim:'The screen is dimmed on purpose. Brush teeth and put the phone on charge.',
+    night:'Go to sleep. The lock screen is on.',
+    alarm:'Solve the problems to stop the alarm.',
+    done:(L.late!=null?L.late+' min after the alarm. ':'')+(L.broke?'You unlocked the screen last night, so this night does not count.':((L.late||0)>60?'More than 60 min late, so this night does not count.':'Nice, on schedule.'))
+  }[ph];
+
+  const a=$('#arm');
+  a.textContent=armed?'Armed (keep this tab open)':'Arm tonight';
+  a.disabled=armed;
+
+  /* notifications */
+  if(ph==='dim')notify(N.key+'d','Bedtime in 30 minutes.');
+  if(ph==='night')notify(N.key+'n','Bedtime. Lights out.');
+  if(ph==='alarm')notify(N.key+'a','Wake up. Open the page and solve the problems.');
+
+  /* lock overlay */
+  const lockOn=ph==='night'&&t.getTime()>=snooze;
+  $('#lock').classList.toggle('hide',!lockOn);
+  if(lockOn){$('#lclock').textContent=hmDate(t);$('#lwake').textContent=hm(N.p.wake)}
+
+  /* alarm overlay */
+  const alarmOn=ph==='alarm';
+  const wasHidden=$('#alarm').classList.contains('hide');
+  $('#alarm').classList.toggle('hide',!alarmOn);
+  if(alarmOn&&wasHidden)newSet();
+  siren(alarmOn);
+
+  const [pm,pl]=petState(ph,N,L);
+  const nm=S.petName||'Mochi';
+  setPet('#pet',pm==='wind'?'awake':pm,window._streak||0);
+  $('#pname').innerHTML=nm+' <small>✎</small>';
+  $('#bubble').textContent=pl;
+  setPet('#lpet','asleep',0);
+  setPet('#apet','alarm',0);
+  document.querySelectorAll('.pn').forEach(e=>e.textContent=nm);
+  stats(N);
+}
+
+function stats(N){
+  /* streak */
+  let n=0;const d=new Date(N.key+'T12:00');
+  const curKey=N.key;
+  for(let i=0;i<60;i++){
+    const k=ymd(d),l=S.log[k];
+    if(ok(l))n++;
+    else if(k===curKey&&!(l&&(l.broke||l.wakeAt)))/* tonight still pending */;
+    else break;
+    d.setDate(d.getDate()-1);
+  }
+  $('#streak').textContent='🔥 '+(n===0?'No streak yet':n+(n===1?' night':' nights'));
+  const dots=[];const e=new Date(N.key+'T12:00');
+  for(let i=6;i>=0;i--){
+    const x=new Date(e);x.setDate(x.getDate()-i);
+    const l=S.log[ymd(x)];
+    const g=ok(l)?'ok':(l&&(l.broke||l.wakeAt)?'bad':'');dots.push('<div class="dot '+g+'" title="'+ymd(x)+'">'+(g==='ok'?'✓':g==='bad'?'✕':'')+'</div>');
+  }
+  $('#dots').innerHTML=dots.join('');
+  window._streak=n;
+}
+
+/* lock: hold to unlock, then type */
+let holdT=null,holdStart=0;
+const lh=$('#lhold');
+function holdBegin(){
+  if(holdT)return;holdStart=Date.now();
+  holdT=setInterval(()=>{
+    const p=Math.min(1,(Date.now()-holdStart)/(HOLD*1000));
+    $('#lbar').style.width=(p*100)+'%';
+    if(p>=1){holdEnd();$('#lbox').classList.add('hide');$('#lcon').classList.remove('hide');$('#ltext').value='';setTimeout(()=>$('#ltext').focus(),50)}
+  },50);
+}
+function holdEnd(){clearInterval(holdT);holdT=null;$('#lbar').style.width='0'}
+lh.addEventListener('pointerdown',e=>{e.preventDefault();holdBegin()});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>lh.addEventListener(ev,holdEnd));
+$('#lno').onclick=()=>{$('#lcon').classList.add('hide');$('#lbox').classList.remove('hide')};
+$('#lok').onclick=()=>{
+  if($('#ltext').value.trim().toLowerCase()!=='i choose to stay up'){$('#ltext').classList.add('shake');setTimeout(()=>$('#ltext').classList.remove('shake'),300);return}
+  const N=current();setLog(N.key,{broke:true});
+  snooze=now().getTime()+10*6e4;
+  $('#lcon').classList.add('hide');$('#lbox').classList.remove('hide');tick();
+};
+
+/* alarm: 3 problems */
+let probs=[],pi=0;
+function newSet(){
+  probs=[];
+  for(let i=0;i<3;i++){
+    const a=12+Math.floor(Math.random()*8),b=3+Math.floor(Math.random()*7);
+    probs.push(i%2?{q:a+' + '+(b*7)+' + '+b,a:a+b*7+b}:{q:a+' × '+b,a:a*b});
+  }
+  pi=0;showProb();
+}
+function showProb(){$('#anum').textContent=pi+1;$('#aprob').textContent=probs[pi].q+' = ?';$('#aans').value='';setTimeout(()=>$('#aans').focus(),50)}
+function checkAns(){
+  if(Number($('#aans').value)===probs[pi].a){
+    pi++;
+    if(pi>=3){
+      const N=current(),t=now();
+      setLog(N.key,{wakeAt:hmDate(t),late:Math.max(0,Math.round((t-N.wake)/6e4))});
+      siren(false);tick();return;
+    }
+    showProb();
+  }else{$('#aprob').classList.add('shake');setTimeout(()=>$('#aprob').classList.remove('shake'),300);$('#aans').value=''}
+}
+$('#aok').onclick=checkAns;
+$('#aans').addEventListener('keydown',e=>{if(e.key==='Enter')checkAns()});
+
+/* setup / plan */
+$('#go').onclick=()=>{
+  S={cur:{bed:$('#cb').value,wake:$('#cw').value},goal:{bed:$('#gb').value,wake:$('#gw').value},step:Number($('#st').value),start:ymd(now()),log:{}};
+  save();show('main');tick();
+};
+$('#edit').onclick=()=>{
+  if(!confirm('Start a new plan? Your streak will reset.'))return;
+  S=null;try{localStorage.removeItem('lightsout1')}catch(e){}
+  show('setup');
+};
+$('#arm').onclick=async()=>{await arm();tick()};
+$('#plan').onclick=()=>{
+  const cur=current();let h='<tr><th>Night</th><th>Bed</th><th>Wake</th></tr>';
+  for(let i=0;i<21;i++){
+    const d=new Date(now());d.setDate(d.getDate()+i-(cur.key===ymd(now())?0:1));
+    const N=nightTimes(d);
+    h+='<tr class="'+(N.key===cur.key?'today':'')+'"><td>'+(d.getMonth()+1)+'/'+d.getDate()+'</td><td>'+hm(N.p.bed)+'</td><td>'+hm(N.p.wake)+'</td></tr>';
+  }
+  $('#ptab').innerHTML=h;show('planv');
+};
+$('#pback').onclick=()=>show('main');
+$('#copy').onclick=async()=>{
+  const N=current();
+  const txt='Lights Out: '+window._streak+' night(s) on schedule. Tonight '+hm(N.p.bed)+' → '+hm(N.p.wake)+', goal '+S.goal.bed+' → '+S.goal.wake+'.';
+  try{await navigator.clipboard.writeText(txt);$('#copy').textContent='Copied'}catch(e){prompt('Copy this:',txt)}
+  setTimeout(()=>$('#copy').textContent='Copy my streak',1500);
+};
+
+
+/* demo: preview every state without touching real data */
+const DEMO_STATES=[
+  ['Day','2026-12-18T15:00',{}],
+  ['Tired pet','2026-12-18T15:00',{'2026-12-17':{broke:true,wakeAt:'08:20',late:5}}],
+  ['Wind-down','2026-12-18T23:35',{}],
+  ['Dim','2026-12-19T00:10',{}],
+  ['Lock','2026-12-19T00:45',{}],
+  ['Alarm','2026-12-19T08:00:10',{}],
+  ['Up on time','2026-12-19T08:05',{'2026-12-18':{wakeAt:'08:05',late:5}}],
+  ['Up late','2026-12-19T10:05',{'2026-12-18':{wakeAt:'10:00',late:120}}]
+];
+function demoGo(i){
+  const [,t,extra]=DEMO_STATES[i];
+  S.log={'2026-12-15':{wakeAt:'08:30',late:10},'2026-12-16':{wakeAt:'08:15',late:0},'2026-12-17':{wakeAt:'08:20',late:5}};
+  Object.assign(S.log,extra);
+  OFF=new Date(t).getTime()-Date.now();snooze=0;fired={};
+  show('main');tick();
+}
+function enterDemo(){
+  DEMO=true;
+  S={cur:{bed:'02:30',wake:'10:00'},goal:{bed:'23:30',wake:'07:30'},step:15,start:'2026-12-10',log:{}};
+  const d=document.createElement('div');d.className='demo';d.id='demobar';
+  d.innerHTML=DEMO_STATES.map((x,i)=>'<button class="ghost" data-i="'+i+'">'+x[0]+'</button>').join('')+'<button id="demoexit">Exit demo</button>';
+  document.body.appendChild(d);
+  d.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='demoexit')location.reload();else demoGo(Number(b.dataset.i))};
+  demoGo(0);
+}
+$('#demolink').onclick=e=>{e.preventDefault();enterDemo()};
+
+if(S){show('main');tick()}else show('setup');
+setInterval(tick,500);
+</script>
+</body>
+</html>
