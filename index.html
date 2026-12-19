@@ -38,6 +38,11 @@ table{width:100%;border-collapse:collapse;font-size:15px}
 td,th{padding:8px 4px;text-align:left;border-bottom:2px solid #f0f0f0}
 th{color:#777;font-size:12px;text-transform:uppercase;letter-spacing:.6px}
 tr.today td{color:#1cb0f6;font-weight:900}
+tr.hold td{color:#b0b0b0}
+td.gn{font-size:13px;font-weight:800;color:#58cc02}
+tr.hold td.gn{color:#b0b0b0;font-weight:700}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#3c3c3c;color:#fff;padding:12px 20px;border-radius:14px;font-weight:800;font-size:15px;z-index:99;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
 .overlay{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
 #lock{background:#0b0f14;color:#6b7785}
 #lock .clock{font-size:64px;font-weight:800;color:#8b97a5}
@@ -125,7 +130,7 @@ footer{color:#afafaf;font-size:12px;margin-top:22px;font-weight:700}
   </section>
 
   <section id="planv" class="hide">
-    <div class="card"><table id="ptab"></table></div>
+    <div class="card"><table id="ptab"></table><p class="muted" id="pnote" style="margin:10px 0 0"></p></div>
     <button class="ghost full" id="pback">Back</button>
   </section>
 
@@ -133,6 +138,7 @@ footer{color:#afafaf;font-size:12px;margin-top:22px;font-weight:700}
     <a href="#" id="demolink" style="color:#1cb0f6">Preview all states</a><br>A small habit tool, not medical advice. It only works while this page stays open. Data stays in your browser.</footer>
 </div>
 
+<div id="toast"></div>
 <div id="lock" class="overlay hide">
   <div id="lpet"></div>
   <div class="clock" id="lclock"></div>
@@ -442,17 +448,27 @@ $('#edit').onclick=()=>{
 };
 $('#arm').onclick=async()=>{await arm();tick()};
 $('#plan').onclick=()=>{
-  const cur=current();let h='<tr><th>Night</th><th>Bed</th><th>Wake</th></tr>';
+  const cur=current();let h='<tr><th>Night</th><th>Bed</th><th>Wake</th><th></th></tr>';
+  let reached=false,sawReached=false;
   for(let i=0;i<21;i++){
     const d=new Date(now());d.setDate(d.getDate()+i-(cur.key===ymd(now())?0:1));
     const N=nightTimes(d);
-    h+='<tr class="'+(N.key===cur.key?'today':'')+'"><td>'+(d.getMonth()+1)+'/'+d.getDate()+'</td><td>'+hm(N.p.bed)+'</td><td>'+hm(N.p.wake)+'</td></tr>';
+    const atGoal=N.p.bed===toM(S.goal.bed)&&N.p.wake===toM(S.goal.wake);
+    let note='',cls=N.key===cur.key?'today':'';
+    if(atGoal&&!reached){reached=true;sawReached=true;note='Goal reached'}
+    else if(atGoal){note='keep it';cls+=' hold'}
+    h+='<tr class="'+cls+'"><td>'+(d.getMonth()+1)+'/'+d.getDate()+'</td><td>'+hm(N.p.bed)+'</td><td>'+hm(N.p.wake)+'</td><td class="gn">'+note+'</td></tr>';
   }
-  $('#ptab').innerHTML=h;show('planv');
+  $('#ptab').innerHTML=h;
+  $('#pnote').textContent=sawReached
+    ?'You reach your goal times on the night marked "Goal reached". After that the times stay the same on purpose, so you keep the habit.'
+    :'Your goal times are not reached within these 21 nights. The plan keeps moving a little each day.';
+  show('planv');
 };
 $('#pback').onclick=()=>show('main');
 
 /* calendar export: the plan as an .ics file (floating local time, with reminders) */
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('on'),2500)}
 function icsStamp(d){return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'T'+pad(d.getHours())+pad(d.getMinutes())+'00'}
 function buildICS(){
   const t=now();const start=current();
@@ -485,8 +501,8 @@ $('#ics').onclick=()=>{
 $('#copy').onclick=async()=>{
   const N=current();
   const txt='Lights Out: '+window._streak+' night(s) on schedule. Tonight '+hm(N.p.bed)+' → '+hm(N.p.wake)+', goal '+S.goal.bed+' → '+S.goal.wake+'.';
-  try{await navigator.clipboard.writeText(txt);$('#copy').textContent='Copied'}catch(e){prompt('Copy this:',txt)}
-  setTimeout(()=>$('#copy').textContent='Copy my streak',1500);
+  try{await navigator.clipboard.writeText(txt);toast('Copied to clipboard: '+txt);$('#copy').textContent='Copied!'}catch(e){prompt('Copy this:',txt)}
+  setTimeout(()=>$('#copy').textContent='Copy my streak',2000);
 };
 
 
